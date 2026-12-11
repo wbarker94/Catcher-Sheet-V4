@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catcher Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#F4F6F9;        /* light background */
+    --navy:#1B3664;      /* BP navy (headings, selected) */
+    --red:#D2212F;       /* accent bar */
+    --amber:#C77A14;     /* glaze (big numbers) */
+    --amber-soft:#FFF3E0;
+    --tile:#FFFFFF;
+    --line:#DCE2E9;
+    --text:#14202C;
+    --muted:#5B6773;
+    --blue:#1F5FA8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  /* One size unit that follows the smaller of the screen's width and height,
+     so a wide, short screen shrinks the layout instead of cutting it off */
+  .widget *{--u:min(1cqi, calc(1cqb * 16 / 9))}
+    body{font-family:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text)}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  /* Full screen for a tablet or TV: fills the whole screen and scales every size with its width. */
+  html,body{height:100%}
+  body{display:flex;align-items:center;justify-content:center;background:#E9EDF2;overflow:hidden}
+  .widget{
+    container-type:size;position:relative;overflow:hidden;
+    width:100vw;height:100vh;min-width:220px;display:flex;flex-direction:column;
+    background:radial-gradient(90% 70% at 85% 0%,var(--amber-soft) 0%,transparent 60%),var(--bg);
+    box-shadow:inset 0 0 0 1px var(--line);
+    border-radius:0;border-top:max(3px,calc(.6 * var(--u))) solid var(--red);
+  }
+  .rings{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;opacity:.16;pointer-events:none}
+  .inner{position:relative;flex:1;display:flex;flex-direction:column;padding:calc(2.2 * var(--u)) calc(3.2 * var(--u)) calc(2.4 * var(--u));gap:calc(1.3 * var(--u));min-height:0}
+
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .eyebrow{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;text-transform:uppercase;
+        letter-spacing:.08em;color:var(--red);font-size:max(10px,calc(1.6 * var(--u)))}
+  h1{font-family:"Barlow Condensed","Arial Narrow",Impact,sans-serif;font-weight:700;text-transform:uppercase;
+     font-size:max(16px,calc(4.2 * var(--u)));line-height:1;color:var(--navy)}
+  .right{display:flex;align-items:flex-start;gap:calc(1.4 * var(--u))}
+  .when{text-align:right;white-space:nowrap}
+  .sdate{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:max(13px,calc(2.6 * var(--u)));line-height:1.05}
+  .file{color:var(--muted);font-size:max(9px,calc(1.4 * var(--u)));max-width:calc(28 * var(--u));overflow:hidden;text-overflow:ellipsis}
+  .up{display:inline-flex;align-items:center;gap:.4em;border:1px solid var(--navy);color:var(--navy);border-radius:999px;
+      padding:.35em .9em;font-weight:600;font-size:max(9px,calc(1.5 * var(--u)));white-space:nowrap;background:var(--tile)}
+  .up svg{width:1.1em;height:1.1em}
+  .up:focus-visible,.seg button:focus-visible,.status button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+  /* Summary */
+  .now{display:grid;grid-template-columns:1fr 1.7fr;gap:calc(2 * var(--u));align-items:end}
+  .stats{grid-template-columns:repeat(3,1fr);gap:calc(1.2 * var(--u)) !important}
+  .total{font-family:"Barlow Condensed","Arial Narrow",Impact,sans-serif;font-weight:700;line-height:.9;color:var(--amber);
+        font-size:max(34px,calc(6.4 * var(--u)));font-variant-numeric:tabular-nums}
+  .tlabel{font-weight:600;font-size:max(11px,calc(2 * var(--u)));margin-top:calc(.3 * var(--u))}
+  .tsub{color:var(--muted);font-size:max(9px,calc(1.5 * var(--u)));margin-top:calc(.2 * var(--u))}
+  .stats{display:grid;gap:calc(.8 * var(--u))}
+  .stat{display:flex;flex-direction:column;gap:calc(.2 * var(--u));background:var(--tile);
+        border:1px solid var(--line);border-radius:max(6px,calc(1 * var(--u)));padding:calc(1 * var(--u)) calc(1.6 * var(--u));font-size:max(9px,calc(1.55 * var(--u)))}
+  .stat span{color:var(--muted)}
+  .stat b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:2.2em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  /* View toggle */
+  .fc{display:flex;flex-direction:column;gap:calc(1 * var(--u));flex:1;min-height:0}
+  .seg{align-self:flex-start;display:inline-flex;background:#E6EAF0;border-radius:999px;padding:2px}
+  .seg button{font-weight:600;font-size:max(9px,calc(1.75 * var(--u)));padding:.3em 1em;border-radius:999px;color:var(--muted)}
+  .seg button[aria-selected="true"]{background:var(--navy);color:#fff}
+
+  .status{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.4 * var(--u));
+          color:var(--muted);font-size:max(11px,calc(2 * var(--u)));text-align:center;padding:0 calc(4 * var(--u))}
+  .status b{color:var(--text);font-size:max(12px,calc(2.4 * var(--u)))}
+  .status .acts{display:flex;gap:calc(1 * var(--u));flex-wrap:wrap;justify-content:center}
+  .status button{border:1px solid var(--navy);color:var(--navy);border-radius:999px;padding:.4em 1.1em;font-weight:600;background:var(--tile)}
+  .status button.primary{background:var(--navy);color:#fff}
+  .status .err{color:var(--red)}
+  .widget:not(.ready) .now,.widget:not(.ready) .fc,.widget:not(.ready) .when,.widget:not(.ready) .up{display:none}
+  .widget.ready .status{display:none}
+  .widget:not(.ready) .seg{display:none}
+  .right .seg{align-self:center}
+
+  /* Product list */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:min-content;gap:calc(.32 * var(--u)) calc(1.6 * var(--u));flex:1;min-height:0;overflow:auto;align-content:start}
+  .hd,.row{display:grid;grid-template-columns:minmax(0,1fr) calc(5.4 * var(--u)) calc(3.6 * var(--u)) calc(4.6 * var(--u));gap:calc(.8 * var(--u));align-items:baseline;font-variant-numeric:tabular-nums}
+  .hd{font-size:max(7px,calc(1.25 * var(--u)));color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:0 calc(1 * var(--u))}
+  .hd span:not(:first-child),.row span:not(:first-child){text-align:right}
+  .row{background:var(--tile);border:1px solid var(--line);border-radius:max(5px,calc(.8 * var(--u)));padding:calc(.32 * var(--u)) calc(1.2 * var(--u));font-size:max(8px,calc(1.9 * var(--u)));line-height:1.2;min-width:0}
+  .row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .nm small{color:var(--muted);margin-right:.4em}
+  .row .q{font-weight:700;font-size:1.12em}
+  .row .fl{font-size:.6em;color:var(--muted);margin-left:.15em}
+  .row .s{color:var(--muted)}
+  .row.z .q{color:var(--muted);font-weight:400}
+  .row.sec{grid-column:1/-1;background:none;border:0;padding:calc(.4 * var(--u)) 0 0;display:block;font-weight:600;color:var(--navy);font-size:max(8px,calc(1.6 * var(--u)))}
+  /* Station cards */
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1.2 * var(--u));align-items:start}
+  .card{background:var(--tile);border:1px solid var(--line);border-radius:max(6px,calc(1 * var(--u)));padding:calc(1.2 * var(--u)) calc(1.3 * var(--u));min-width:0}
+  .cn{font-weight:600;font-size:max(9px,calc(2.1 * var(--u)));color:var(--navy)}
+  .cq{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:max(16px,calc(5.4 * var(--u)));line-height:1;font-variant-numeric:tabular-nums;margin-top:calc(.4 * var(--u))}
+  .cs{color:var(--muted);font-size:max(8px,calc(1.7 * var(--u)));margin-top:calc(.2 * var(--u))}
+
+  @container (max-width:640px){
+  }
+
+  /* Catcher Sheet: compact header and summary so the product rows get the room */
+  .inner{gap:calc(1.1 * var(--u))}
+  h1{font-size:max(16px,calc(3.3 * var(--u)))}
+  .eyebrow{font-size:max(10px,calc(1.3 * var(--u)))}
+  .now{grid-template-columns:1.35fr 3fr;align-items:stretch}
+  .now>div:first-child{background:var(--tile);border:1px solid var(--line);border-radius:max(6px,calc(1 * var(--u)));padding:calc(.8 * var(--u)) calc(1.6 * var(--u));
+                       display:flex;align-items:baseline;gap:calc(1 * var(--u));flex-wrap:wrap;align-content:center}
+  .total{font-size:max(34px,calc(4.6 * var(--u)))}
+  .tlabel{font-size:max(11px,calc(1.6 * var(--u)));margin:0}
+  .tlabel::after{content:' (fl = flights)';font-weight:400;color:var(--muted);font-size:.85em}
+  .tsub{display:none}
+  .stat{flex-direction:row;align-items:baseline;justify-content:space-between;padding:calc(.8 * var(--u)) calc(1.6 * var(--u));font-size:max(9px,calc(1.7 * var(--u)))}
+  .stat b{font-size:2.3em}
+  .stats{gap:calc(1.1 * var(--u)) !important}
+  .grid{gap:calc(.35 * var(--u)) calc(1.6 * var(--u))}
+  .hd,.row{grid-template-columns:minmax(0,1fr) calc(6 * var(--u)) calc(4 * var(--u)) calc(5.4 * var(--u))}
+  .hd{font-size:max(7px,calc(1.4 * var(--u)))}
+  .row{padding:calc(.3 * var(--u)) calc(1.2 * var(--u));font-size:max(8px,calc(2.3 * var(--u)));line-height:1.18}
+  .row .nm small{font-size:.6em}
+  .row .q{font-size:1.1em}
+  @container (max-width:520px){
+    .file,.tsub{display:none}
+    .now{grid-template-columns:1fr}
+    .now>div:first-child{padding:calc(1 * var(--u)) calc(2 * var(--u))}
+    .stat b{font-size:1.6em}
+    .row{font-size:max(11px,calc(3.4 * var(--u)))}
+    .stats{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .hd.h2{display:none}
+    .hd,.row{grid-template-columns:minmax(0,1fr) calc(8 * var(--u))}
+    .hd span:nth-child(n+3),.row span:nth-child(n+3){display:none}
+    .row .nm small{display:none}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .up .lbl{display:none}
+  }
+  @container (max-width:340px){
+    h1{display:none}
+    .eyebrow{font-size:12px}
+    .stats{display:none}
+    .now{grid-template-columns:1fr}
+    .seg button{padding:.25em .7em}
+    .inner{gap:calc(1.2 * var(--u))}
+  }
+</style>
+</head>
+<body>
+<section class="widget" id="bk" aria-labelledby="bk-title">
+  <!-- donut motif -->
+  <svg class="rings" viewBox="0 0 900 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g fill="none" stroke="#C77A14" stroke-width="10">
+      <circle cx="70" cy="70" r="34"/><circle cx="210" cy="78" r="28"/><circle cx="350" cy="68" r="36"/>
+      <circle cx="500" cy="80" r="26"/><circle cx="640" cy="70" r="34"/><circle cx="790" cy="76" r="30"/>
+    </g>
+  </svg>
+
+  <div class="inner">
+    <div class="top">
+      <div><div class="eyebrow">Bakery production</div><h1 id="bk-title">Catcher Sheet</h1></div>
+      <div class="right">
+        <div class="seg" role="tablist" aria-label="View">
+          <button role="tab" data-v="products">Products</button>
+          <button role="tab" data-v="stations">Stations</button>
+        </div>
+        <div class="when"><div class="sdate" id="sdate"></div><div class="file" id="file"></div></div>
+        <button class="up" type="button" id="fsBtn" aria-label="Show full screen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fsIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          <span class="lbl" id="fsLbl">Full screen</span>
+        </button>
+        <button class="up" type="button" id="upBtn" aria-label="Upload a new Catcher Sheet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
+          <span class="lbl">Upload</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="status" id="status" role="status">
+      <b>No production numbers yet</b>
+      <span id="status-msg">Upload today's Catcher Sheet to show the totals here.</span>
+      <div class="acts">
+        <button class="primary" type="button" id="pick">Upload sheet</button>
+        <button type="button" id="sample">Show sample</button>
+      </div>
+    </div>
+
+    <div class="now">
+      <div>
+        <div class="total" id="total">0</div>
+        <div class="tlabel">pieces to produce</div>
+        <div class="tsub" id="tsub"></div>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="fc">
+      <div id="body" class="grid"></div>
+    </div>
+  </div>
+  <input type="file" id="file-in" accept=".xlsx,.xls,.csv" hidden>
+</section>
+
+<script>
+(function(){
+  const root = document.getElementById('bk');
+  const $ = id => document.getElementById(id);
+  const KEY = 'bakery-catcher';          /* shared with the other bakery widgets on the same site */
+  const VIEW_KEY = 'bakery-catcher-view';
+  let state = null, view = 'products';
+
+  const SAMPLE = {file:'Sample Catcher Sheet', date:null, items:[
+    ['168','Sour Cream Cake',36,80],['123','Blueberry Cake',36,60],['216','Cinnamon Sugar Rings',12,30],
+    ['105D','Strawberry Frost w. White Drizzle',25,60],['106S','Maple Frosted Rings',25,40],
+    ['107','Chocolate Frost w. LTO Sprinkles',25,48],['102','Chocolate Frosted',25,72],['101','Glazed',25,120],
+    ['11B','Bavarian Custard Filled Shells',30,45],['33B','Holland Crème Filled Shells',30,36],
+    ['289','Wild Berry Donut',30,24],['100','Jelly w. Red Drizzle Shells',30,40],
+    ['108','Long Johns',18,36,true],['219','Glazed Pull-Apart',20,20,true],['129','Cinnamon Rolls',36,40,true]
+  ].map(([code,name,per,total,fl]) => ({code,name,per,total,flights:!!fl}))};
+
+  /* ---------- helpers ---------- */
+  const fmt = n => Math.round(n).toLocaleString('en-US');
+  const f2 = n => n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const pl = (n,w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const num = v => { if (v === null || v === undefined || v === '') return null; const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/,/g,'')); return isFinite(n) ? n : null; };
+  const titleCase = s => String(s).toLowerCase().replace(/\s+/g,' ').trim()
+      .replace(/(^|[\s(-])([a-zà-ÿ])/g,(m,a,b) => a + b.toUpperCase()).replace(/\bW\. /g,'w. ').replace(/\bLto\b/g,'LTO').replace(/\bDrzzle\b/g,'Drizzle');
+  function stat(label, value){ return '<div class="stat"><span>' + label + '</span><b>' + value + '</b></div>'; }
+
+  function dateText(v){
+    if (v === null || v === undefined || v === '') return '';
+    let d = v instanceof Date ? v : (typeof v === 'number' && v > 20000) ? new Date(Math.round((v - 25569) * 864e5)) : new Date(v);
+    if (isNaN(d)) return String(v);
+    if (typeof v === 'number') return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'});
+    return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  }
+
+  /* ---------- read the Catcher Sheet layout ---------- */
+  function parseRows(rows){
+    const hi = rows.findIndex(r => r && r.some(c => /^\s*product\s*$/i.test(String(c ?? ''))) && r.some(c => /^\s*total\s*$/i.test(String(c ?? ''))));
+    if (hi < 0) return null;
+    let date = null;
+    rows.forEach(r => r && r.forEach((c, j) => {
+      if (date === null && typeof c === 'string' && /^\s*date\s*:?\s*$/i.test(c))
+        for (let k = j + 1; k < r.length; k++) if (r[k] !== null && r[k] !== '') { date = r[k]; break; }
+    }));
+    const h = rows[hi].map(c => String(c ?? '').trim().toLowerCase());
+    const col = { code:h.findIndex(x => x.startsWith('item')), name:h.indexOf('product'), per:h.indexOf('per screen'), total:h.indexOf('total') };
+    const items = []; let flights = false;
+    for (let i = hi + 1; i < rows.length; i++){
+      const r = rows[i] || [];
+      const label = r.find(x => typeof x === 'string' && x.trim());
+      if (label && /total produced/i.test(label)) break;
+      const name = r[col.name];
+      if (!name || !String(name).trim()){ if (r.some(x => /flight/i.test(String(x ?? '')))) flights = true; continue; }
+      items.push({ code: col.code >= 0 && r[col.code] !== null ? String(r[col.code]).trim() : '', name: titleCase(name),
+                   per: num(r[col.per]), total: num(r[col.total]) || 0, flights });
+    }
+    if (date instanceof Date) date = date.toISOString();
+    return { date, items };
+  }
+
+  /* ---------- the spreadsheet's calculations ---------- */
+  function station(it){
+    const n = it.name.toLowerCase();
+    if (it.flights || /long john|pull-apart|cinnamon roll/.test(n)) return 'Specialty';
+    if (/cake/.test(n) && it.per === 36) return 'Cake';
+    if (it.per === 30 || /shell|filled|wild berry/.test(n)) return 'Filled shells';
+    return 'Yeast rings';
+  }
+  function enrich(items){
+    return items.map(it => {
+      const full = it.per ? Math.floor(it.total / it.per) : 0;
+      return { ...it, full, each: it.total - full * (it.per || 0), station: station(it) };
+    });
+  }
+
+  function render(){
+    if (!state){ root.classList.remove('ready'); return; }
+    header();
+    const items = enrich(state.items);
+    const total = items.reduce((s, i) => s + i.total, 0);
+    const withQty = items.filter(i => i.total);
+    $('total').textContent = fmt(total);
+    $('tsub').textContent = withQty.length + ' of ' + items.length + ' products have a total. fl = flights';
+    const screens = items.reduce((s, i) => s + (i.flights ? 0 : i.full), 0);
+    const eaches = items.reduce((s, i) => s + (i.flights ? 0 : i.each), 0);
+    const spec = items.filter(i => i.flights);
+    $('stats').innerHTML = stat('Full screens', fmt(screens + spec.reduce((s, i) => s + i.full, 0))) +
+      stat('Eaches', fmt(eaches)) + stat('Flights', fmt(spec.reduce((s, i) => s + i.each, 0)));
+
+    const body = $('body');
+    if (view === 'stations'){
+      body.className = 'cards';
+      body.innerHTML = ['Cake','Yeast rings','Filled shells','Specialty'].map(st => {
+        const list = items.filter(i => i.station === st);
+        const sub = list.reduce((s, i) => s + i.total, 0), scr = list.reduce((s, i) => s + i.full, 0);
+        return '<div class="card"><div class="cn">' + st + '</div><div class="cq">' + fmt(sub) + '</div><div class="cs">' +
+          pl(list.length,'product') + ', ' + pl(scr,'full screen') + '</div></div>';
+      }).join('');
+    } else {
+      body.className = 'grid';
+      const cols = c => '<div class="hd' + c + '"><span>Product</span><span>Total</span><span>Full</span><span>Each</span></div>';
+      let html = cols('') + cols(' h2');
+      items.forEach(i => {
+        html += '<div class="row' + (i.total ? '' : ' z') + '" title="' + esc(i.name + ', ' + (i.per || '?') + ' per screen') + '"><span class="nm"><small>' + esc(i.code) + '</small>' + esc(i.name) +
+          '</span><span class="q">' + (i.total ? fmt(i.total) : '—') + '</span><span class="s">' + (i.total ? i.full : '') + '</span><span class="s">' + (i.total ? i.each + (i.flights ? '<span class="fl">fl</span>' : '') : '') + '</span></div>';
+      });
+      body.innerHTML = html;
+    }
+    document.querySelectorAll('.seg button').forEach(b => { const on = b.dataset.v === view; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+    root.classList.add('ready');
+  }
+
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(VIEW_KEY, view); } catch(e){} }
+  function showError(msg){
+    state = null; root.classList.remove('ready');
+    $('status-msg').innerHTML = '<span class="err">' + esc(msg) + '</span>';
+  }
+  function header(){
+    $('sdate').textContent = dateText(state.date) || 'Today';
+    $('file').textContent = state.file; $('file').title = state.file;
+  }
+
+  /* ---------- upload ---------- */
+  function readFile(f){
+    if (!f) return;
+    if (!/\.(xlsx|xls|csv)$/i.test(f.name)){ showError(f.name + " isn't a spreadsheet. Choose an .xlsx, .xls or .csv file."); return; }
+    if (typeof XLSX === 'undefined'){ showError('The spreadsheet reader did not load. Check the connection and try again.'); return; }
+    const rd = new FileReader();
+    rd.onload = e => {
+      try{
+        const book = XLSX.read(new Uint8Array(e.target.result), { type:'array', cellDates:true });
+        const names = book.SheetNames.slice().sort((a, b) => (/catcher/i.test(b) ? 1 : 0) - (/catcher/i.test(a) ? 1 : 0));
+        let found = null;
+        for (const n of names){
+          const parsed = parseRows(XLSX.utils.sheet_to_json(book.Sheets[n], { header:1, raw:true, defval:null }));
+          if (parsed && parsed.items.length){ found = parsed; break; }
+        }
+        if (!found){ showError("Couldn't find the Catcher Sheet (a Product and Total column) in " + f.name + '.'); return; }
+        state = { file: f.name, date: found.date, items: found.items };
+        save(); render();
+      }catch(err){ showError("Couldn't read " + f.name + '. Save it as .xlsx and try again.'); }
+    };
+    rd.onerror = () => showError("Couldn't open " + f.name + '. Try choosing it again.');
+    rd.readAsArrayBuffer(f);
+  }
+
+  const input = $('file-in');
+  input.addEventListener('change', e => { readFile(e.target.files[0]); input.value = ''; });
+  $('pick').addEventListener('click', () => input.click());
+  $('upBtn').addEventListener('click', () => input.click());
+  $('sample').addEventListener('click', () => { state = JSON.parse(JSON.stringify(SAMPLE)); save(); render(); });
+  ['dragover','dragenter'].forEach(t => root.addEventListener(t, e => e.preventDefault()));
+  root.addEventListener('drop', e => { e.preventDefault(); readFile(e.dataTransfer.files[0]); });
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; save(); render(); }));
+
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.items) state = s;
+    const v = localStorage.getItem(VIEW_KEY); if (v && document.querySelector('.seg button[data-v="' + v + '"]')) view = v;
+  }catch(e){}
+  /* Full screen: fills the whole TV. Inside an embedded frame that doesn't allow full screen,
+     it opens the widget in its own tab instead, where full screen always works. */
+  const fsBtn = $('fsBtn');
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function syncFs(){
+    const on = isFull();
+    $('fsLbl').textContent = on ? 'Exit full screen' : 'Full screen';
+    fsBtn.setAttribute('aria-label', on ? 'Exit full screen' : 'Show full screen');
+    $('fsIcon').setAttribute('d', on ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+  }
+  function openOwnTab(){ const w = window.open(location.href, '_blank'); if (!w) location.href = location.href; }
+  fsBtn.addEventListener('click', async () => {
+    try{
+      if (isFull()){ await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)){ openOwnTab(); return; }
+      await req.call(el);
+    }catch(e){ openOwnTab(); }
+  });
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  /* open with ?fullscreen in the address to start in full-screen layout on the first tap */
+  if (/[?&]fullscreen\b/.test(location.search)) document.addEventListener('click', () => { if (!isFull()) fsBtn.click(); }, { once:true });
+
+  /* pick up an upload made in another bakery widget on the same site */
+  window.addEventListener('storage', e => { if (e.key === KEY){ try { state = JSON.parse(e.newValue); } catch(err){} render(); } });
+  render();
+})();
+</script>
+</body>
+</html>
